@@ -281,6 +281,7 @@ document.addEventListener('DOMContentLoaded', () => {
     propDescription.textContent = propertyData.descripcion;
     pricePerNight.textContent = `${propertyData.moneda} ${parseFloat(propertyData.precio_base_noche).toFixed(0)}`;
     renderRatesSchedule();
+    renderLocation();
 
     allPhotosList = propertyData.fotos || [];
     const galleryContainer = document.querySelector('.gallery-container');
@@ -389,6 +390,22 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function currentPropId() {
     return Number(propertyData?.id || propertyId) || 1;
+  }
+
+  function renderLocation() {
+    const id = currentPropId();
+    if (id === 1) return; // Costa do Sol: keep original Google Maps place in the HTML
+    const coords = propertyCoordinates[id];
+    if (!coords) return;
+    const [lat, lng] = coords;
+    const link = document.getElementById('location-link');
+    const address = document.getElementById('location-address');
+    const map = document.getElementById('location-map');
+    if (link) link.href = `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
+    if (address) address.textContent = id === 2
+      ? `Residencial Villa Gentil - ${propertyData.ubicacion}`
+      : propertyData.ubicacion;
+    if (map) map.src = `https://maps.google.com/maps?q=${lat},${lng}&z=17&output=embed`;
   }
 
   function calculateStayQuote(startDate, endDate) {
