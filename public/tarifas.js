@@ -7,7 +7,7 @@
       limpieza: 300,
       baja: { label: 'Temporada Baja (Abril a Octubre)', precio: 130, minNoches: 10 },
       periodos: [
-        { label: 'Noviembre', desde: '11-01', hasta: '11-30', precio: 400 },
+        { label: 'Noviembre', desde: '11-01', hasta: '11-30', precio: 400, minNoches: 10 },
         { label: 'Diciembre (hasta 23/12)', desde: '12-01', hasta: '12-23', precio: 450 },
         { label: 'Año Nuevo / Fiestas (24/12 al 03/01)', desde: '12-24', hasta: '01-03', precio: 850, destacado: true },
         { label: 'Resto Enero (04/01 al 31/01)', desde: '01-04', hasta: '01-31', precio: 700 },
@@ -40,17 +40,19 @@
     const key = `${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
     const p = t.periodos.find(({ desde, hasta }) =>
       desde <= hasta ? key >= desde && key <= hasta : key >= desde || key <= hasta);
-    return p ? { precio: p.precio, baja: false } : { precio: t.baja.precio, baja: true };
+    return p ? { precio: p.precio, baja: false, minNoches: p.minNoches || 0 }
+             : { precio: t.baja.precio, baja: true, minNoches: t.baja.minNoches };
   }
 
   function calculateStayQuote(propiedadId, startDate, endDate) {
     const t = getTarifa(propiedadId);
-    let subtotal = 0, nights = 0, touchesLowSeason = false;
+    let subtotal = 0, nights = 0, touchesLowSeason = false, minNights = 0;
     const current = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate());
     const end = new Date(endDate.getFullYear(), endDate.getMonth(), endDate.getDate());
     while (current < end) {
       const r = getRateForNight(propiedadId, current);
       if (r.baja) touchesLowSeason = true;
+      minNights = Math.max(minNights, r.minNoches);
       subtotal += r.precio;
       nights++;
       current.setDate(current.getDate() + 1);
@@ -63,8 +65,8 @@
       tasaLimpieza: cleaningFee,
       total: subtotal + cleaningFee,
       touchesLowSeason,
-      minNights: t.baja.minNoches,
-      belowMinNights: touchesLowSeason && nights < t.baja.minNoches,
+      minNights,
+      belowMinNights: nights < minNights,
       averageRate: nights > 0 ? Math.round(subtotal / nights) : t.baja.precio
     };
   }

@@ -30,7 +30,7 @@ const procesarReserva = async (req, res) => {
   if (quote.belowMinNights) {
     return res.status(400).json({
       status: 'error',
-      message: `En temporada baja la estadía mínima requerida es de ${quote.minNights} noches.`
+      message: `Para estas fechas la estadía mínima requerida es de ${quote.minNights} noches.`
     });
   }
 

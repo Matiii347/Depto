@@ -405,10 +405,10 @@ document.addEventListener('DOMContentLoaded', () => {
           <div class="rate-price">R$ ${precio.toLocaleString('es-AR')} <span>/ noche</span></div>
           ${note}
         </div>`;
+      const minNote = n => n ? `<div class="rate-note"><i class="fa-solid fa-circle-info"></i> Mínimo ${n} noches</div>` : '';
       grid.innerHTML =
-        card(t.baja.label, t.baja.precio, 'rate-card-promo',
-          `<div class="rate-note"><i class="fa-solid fa-circle-info"></i> Mínimo ${t.baja.minNoches} noches</div>`) +
-        t.periodos.map(p => card(p.label, p.precio, p.destacado ? 'rate-card-peak' : '')).join('');
+        card(t.baja.label, t.baja.precio, 'rate-card-promo', minNote(t.baja.minNoches)) +
+        t.periodos.map(p => card(p.label, p.precio, p.destacado ? 'rate-card-peak' : '', minNote(p.minNoches))).join('');
     }
     const badge = document.querySelector('.cleaning-fee-badge');
     if (badge) {
@@ -436,8 +436,7 @@ document.addEventListener('DOMContentLoaded', () => {
     
     if (quote.belowMinNights) {
       if (minNightsNotice) {
-        const baja = Tarifas.getTarifa(currentPropId()).baja;
-        minNightsNotice.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i> En <strong>${baja.label}</strong> la estadía mínima requerida es de <strong>${baja.minNoches} noches</strong>.`;
+        minNightsNotice.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i> Para estas fechas la estadía mínima requerida es de <strong>${quote.minNights} noches</strong>.`;
         minNightsNotice.classList.remove('hidden');
       }
       priceBreakdown.classList.add('hidden');
