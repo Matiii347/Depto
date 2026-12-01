@@ -405,14 +405,13 @@ document.addEventListener('DOMContentLoaded', () => {
           <div class="rate-price">R$ ${precio.toLocaleString('es-AR')} <span>/ noche</span></div>
           ${note}
         </div>`;
-      const minNote = n => n ? `<div class="rate-note"><i class="fa-solid fa-circle-info"></i> Mínimo ${n} noches</div>` : '';
       grid.innerHTML =
-        card(t.baja.label, t.baja.precio, 'rate-card-promo', minNote(t.baja.minNoches)) +
-        t.periodos.map(p => card(p.label, p.precio, p.destacado ? 'rate-card-peak' : '', minNote(p.minNoches))).join('');
+        card(t.baja.label, t.baja.precio, 'rate-card-promo') +
+        t.periodos.map(p => card(p.label, p.precio, p.destacado ? 'rate-card-peak' : '')).join('');
     }
     const badge = document.querySelector('.cleaning-fee-badge');
     if (badge) {
-      badge.innerHTML = `<i class="fa-solid fa-broom"></i> <strong>Tasa de Limpieza Fija:</strong> R$ ${t.limpieza} (por estadía)`;
+      badge.innerHTML = `<i class="fa-solid fa-broom"></i> <strong>Tasa de Limpieza Fija:</strong> R$ ${t.limpieza} (por estadía) &nbsp;·&nbsp; <i class="fa-solid fa-circle-info"></i> <strong>Estadía mínima:</strong> ${t.minNoches} noches (todo el año)`;
     }
   }
 
