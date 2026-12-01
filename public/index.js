@@ -280,6 +280,7 @@ document.addEventListener('DOMContentLoaded', () => {
     propLocation.textContent = propertyData.ubicacion;
     propDescription.textContent = propertyData.descripcion;
     pricePerNight.textContent = `${propertyData.moneda} ${parseFloat(propertyData.precio_base_noche).toFixed(0)}`;
+    renderRatesSchedule();
 
     allPhotosList = propertyData.fotos || [];
     const galleryContainer = document.querySelector('.gallery-container');
@@ -386,47 +387,33 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  function getRateForNight(dateObj) {
-    const month = dateObj.getMonth() + 1;
-    const day = dateObj.getDate();
-
-    if (month === 11) return 400; // Noviembre
-    if (month === 12) return day >= 24 ? 850 : 450; // Diciembre
-    if (month === 1) return day <= 3 ? 850 : 700; // Enero
-    if (month === 2) return 600; // Febrero
-    if (month === 3) return 500; // Marzo
-    return propertyData ? parseFloat(propertyData.precio_base_noche) : 130; // Temporada Baja (Abril a Octubre)
+  function currentPropId() {
+    return Number(propertyData?.id || propertyId) || 1;
   }
 
   function calculateStayQuote(startDate, endDate) {
-    let subtotal = 0;
-    let nights = 0;
-    let touchesLowSeason = false;
+    return Tarifas.calculateStayQuote(currentPropId(), startDate, endDate);
+  }
 
-    let current = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate());
-    const end = new Date(endDate.getFullYear(), endDate.getMonth(), endDate.getDate());
-
-    while (current < end) {
-      const m = current.getMonth() + 1;
-      if (m >= 4 && m <= 11) touchesLowSeason = true;
-
-      subtotal += getRateForNight(current);
-      nights++;
-      current.setDate(current.getDate() + 1);
+  function renderRatesSchedule() {
+    const t = Tarifas.getTarifa(currentPropId());
+    const grid = document.querySelector('.rates-grid');
+    if (grid) {
+      const card = (label, precio, cls = '', note = '') => `
+        <div class="rate-card ${cls}">
+          <div class="rate-season">${label}</div>
+          <div class="rate-price">R$ ${precio.toLocaleString('es-AR')} <span>/ noche</span></div>
+          ${note}
+        </div>`;
+      grid.innerHTML =
+        card(t.baja.label, t.baja.precio, 'rate-card-promo',
+          `<div class="rate-note"><i class="fa-solid fa-circle-info"></i> Mínimo ${t.baja.minNoches} noches</div>`) +
+        t.periodos.map(p => card(p.label, p.precio, p.destacado ? 'rate-card-peak' : '')).join('');
     }
-
-    const cleaningFee = propertyData ? parseFloat(propertyData.tasa_limpieza) : 300;
-    const total = subtotal + cleaningFee;
-    const basePrice = propertyData ? parseFloat(propertyData.precio_base_noche) : 130;
-
-    return {
-      nights,
-      subtotal,
-      cleaningFee,
-      total,
-      touchesLowSeason,
-      averageRate: nights > 0 ? Math.round(subtotal / nights) : basePrice
-    };
+    const badge = document.querySelector('.cleaning-fee-badge');
+    if (badge) {
+      badge.innerHTML = `<i class="fa-solid fa-broom"></i> <strong>Tasa de Limpieza Fija:</strong> R$ ${t.limpieza} (por estadía)`;
+    }
   }
 
   // Calculate and display dynamic pricing
@@ -447,9 +434,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const quote = calculateStayQuote(start, end);
     
-    if (quote.touchesLowSeason && quote.nights < 10) {
+    if (quote.belowMinNights) {
       if (minNightsNotice) {
-        minNightsNotice.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> En <strong>Temporada Baja</strong> (Abril a Noviembre) la estadía mínima requerida es de <strong>10 noches</strong>.';
+        const baja = Tarifas.getTarifa(currentPropId()).baja;
+        minNightsNotice.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i> En <strong>${baja.label}</strong> la estadía mínima requerida es de <strong>${baja.minNoches} noches</strong>.`;
         minNightsNotice.classList.remove('hidden');
       }
       priceBreakdown.classList.add('hidden');
@@ -485,7 +473,7 @@ document.addEventListener('DOMContentLoaded', () => {
     let minNightsOk = true;
     if (selectedDates.length === 2) {
       const quote = calculateStayQuote(selectedDates[0], selectedDates[1]);
-      if (quote.touchesLowSeason && quote.nights < 10) {
+      if (quote.belowMinNights) {
         minNightsOk = false;
       }
     }

@@ -1,47 +1,7 @@
 const db = require('../db');
 const crypto = require('crypto');
 require('dotenv').config();
-
-function getRateForNight(dateObj) {
-  const month = dateObj.getMonth() + 1;
-  const day = dateObj.getDate();
-
-  if (month === 11) return 400;
-  if (month === 12) return day >= 24 ? 850 : 450;
-  if (month === 1) return day <= 3 ? 850 : 700;
-  if (month === 2) return 600;
-  if (month === 3) return 500;
-  return 130;
-}
-
-function calculateStayQuote(startDate, endDate) {
-  let subtotal = 0;
-  let nights = 0;
-  let touchesLowSeason = false;
-  
-  let current = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate());
-  const end = new Date(endDate.getFullYear(), endDate.getMonth(), endDate.getDate());
-  
-  while (current < end) {
-    const m = current.getMonth() + 1;
-    if (m >= 4 && m <= 10) touchesLowSeason = true;
-    
-    subtotal += getRateForNight(current);
-    nights++;
-    current.setDate(current.getDate() + 1);
-  }
-  
-  const tasaLimpieza = 300.00;
-  const total = subtotal + tasaLimpieza;
-  
-  return {
-    nights,
-    subtotal,
-    tasaLimpieza,
-    total,
-    touchesLowSeason
-  };
-}
+const { calculateStayQuote } = require('../public/tarifas');
 
 const procesarReserva = async (req, res) => {
   const { id: propiedad_id } = req.params;
@@ -66,11 +26,11 @@ const procesarReserva = async (req, res) => {
   }
 
   // 2. Calculate seasonal quote & validate minimum stay
-  const quote = calculateStayQuote(start, end);
-  if (quote.touchesLowSeason && quote.nights < 10) {
+  const quote = calculateStayQuote(Number(propiedad_id), start, end);
+  if (quote.belowMinNights) {
     return res.status(400).json({
       status: 'error',
-      message: 'En temporada baja la estadía mínima requerida es de 10 noches.'
+      message: `En temporada baja la estadía mínima requerida es de ${quote.minNights} noches.`
     });
   }
 
